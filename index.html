@@ -1,0 +1,1274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILKYSINGZ | Gambia Regional & LGA Intelligence</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/@turf/turf@7.2.0/turf.min.js"></script>
+
+<style>
+:root{
+ --navy:#102c35;
+ --green:#176b50;
+ --bg:#f1f5f3;
+ --line:#dfe7e3;
+ --muted:#71817a;
+}
+*{box-sizing:border-box}
+html,body{
+ margin:0;width:100%;height:100%;
+ overflow:hidden;font-family:Arial,sans-serif;
+ color:#263a32;background:var(--bg)
+}
+header{
+ height:65px;background:var(--navy);color:#fff;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 18px;position:relative;z-index:1000
+}
+.brand{font-size:15px;font-weight:800;letter-spacing:.5px}
+.brand small{
+ display:block;font-size:9px;color:#b9d2c9;
+ margin-top:4px;letter-spacing:1px;font-weight:400
+}
+.header-right{display:flex;align-items:center;gap:12px;font-size:10px}
+.status{background:#244b43;padding:8px 12px;border-radius:20px}
+.flag{width:55px;height:14px;display:flex;flex-direction:column;gap:1px}
+.flag span:nth-child(1){background:#ce1126;flex:1}
+.flag span:nth-child(2){background:#fff;flex:1}
+.flag span:nth-child(3){background:#0c1c8c;flex:1}
+.flag span:nth-child(4){background:#fff;flex:1}
+.flag span:nth-child(5){background:#3a7728;flex:1}
+
+.workspace{
+ height:calc(100vh - 65px);
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+ gap:9px;padding:9px;min-height:0
+}
+.panel{
+ background:#fff;border:1px solid var(--line);
+ border-radius:7px;min-width:0;height:100%;
+ overflow-y:auto;overflow-x:hidden;
+ scrollbar-width:thin;scrollbar-color:#c4d1cb transparent
+}
+.panel-heading{
+ position:sticky;top:0;z-index:20;background:#fff;
+ padding:14px;border-bottom:1px solid var(--line)
+}
+.panel-heading h2{font-size:12px;margin:0;color:var(--navy)}
+.panel-heading p{font-size:10px;color:var(--muted);margin:5px 0 0}
+.section{padding:13px;border-bottom:1px solid var(--line)}
+.section h3{
+ font-size:10px;letter-spacing:.8px;text-transform:uppercase;
+ color:#64746d;margin:0 0 11px
+}
+label{font-size:11px;font-weight:600;display:block;margin:10px 0 6px}
+input,select{
+ width:100%;height:35px;border:1px solid var(--line);
+ border-radius:5px;padding:0 9px;background:#fff;font-size:11px
+}
+button{
+ border:0;border-radius:5px;padding:9px 11px;
+ font-size:10px;font-weight:bold;cursor:pointer
+}
+button:hover{filter:brightness(.95)}
+.primary{background:var(--green);color:#fff}
+.secondary{background:#eaf1ed;color:#23523f}
+.btnrow{display:flex;gap:6px;margin-top:9px}
+.btnrow button{flex:1}
+.check{
+ display:flex;gap:8px;align-items:center;
+ font-size:11px;margin:10px 0
+}
+.check input{width:14px;height:14px}
+.region-list{display:flex;flex-direction:column;gap:6px}
+.region-item{
+ padding:9px;border:1px solid #e5ece8;border-radius:5px;
+ display:flex;align-items:center;justify-content:space-between;
+ cursor:pointer;font-size:11px
+}
+.region-item:hover,.region-item.active{
+ background:#edf6f0;border-color:#65a287
+}
+.region-name{display:flex;align-items:center;gap:9px}
+.region-color{
+ height:11px;width:11px;border-radius:3px;flex-shrink:0
+}
+.region-item small{color:#829089;font-size:9px}
+.map-panel{
+ position:relative;min-width:0;min-height:0;height:100%;
+ border-radius:7px;overflow:hidden;
+ border:1px solid var(--line);background:#e6ece9
+}
+#map{height:100%;width:100%;min-height:0;background:#e6ece9}
+.map-title{
+ position:absolute;z-index:500;top:12px;left:55px;
+ padding:9px 12px;background:#ffffffed;border-radius:6px;
+ box-shadow:0 2px 8px #0002;pointer-events:none
+}
+.map-title strong{font-size:11px;color:var(--navy)}
+.map-title small{
+ display:block;font-size:9px;color:#65766d;margin-top:4px
+}
+.map-tools{
+ position:absolute;z-index:500;right:10px;top:12px;
+ display:flex;flex-direction:column;gap:6px
+}
+.map-tools button{background:#fff;box-shadow:0 2px 5px #0002}
+.legend{
+ position:absolute;z-index:500;bottom:22px;left:10px;
+ background:#fff;padding:10px;border-radius:6px;
+ box-shadow:0 2px 7px #0002;font-size:9px;line-height:1.9
+}
+.legend span{
+ display:inline-block;width:11px;height:9px;
+ margin-right:6px;vertical-align:middle
+}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kpi{
+ background:#f3f7f4;border:1px solid #e5ece8;
+ padding:10px;border-radius:6px
+}
+.kpi small{display:block;color:#78867f;font-size:9px;margin-bottom:6px}
+.kpi strong{font-size:17px;color:#175640}
+.kpi em{
+ display:block;font-size:9px;color:#84918a;
+ font-style:normal;margin-top:4px
+}
+.stat{
+ display:flex;justify-content:space-between;gap:8px;
+ padding:8px 0;border-bottom:1px solid #edf1ef;font-size:10px
+}
+.stat strong{
+ text-align:right;color:var(--navy);overflow-wrap:anywhere
+}
+.selected-name{
+ font-size:17px;font-weight:800;color:var(--green);margin-bottom:9px
+}
+.info{
+ padding:10px;background:#eff6f1;border-left:3px solid var(--green);
+ font-size:10px;line-height:1.6;border-radius:3px
+}
+.warning{
+ padding:10px;background:#fff7e9;border-left:3px solid #d18b29;
+ font-size:10px;line-height:1.6;border-radius:3px
+}
+footer{padding:13px;font-size:9px;color:#829089;line-height:1.7}
+.leaflet-tooltip.region-label{
+ background:#fff;border:1px solid #a7b6ae;border-radius:4px;
+ color:#173b2e;font-weight:800;font-size:10px;
+ box-shadow:0 1px 4px #0002;padding:5px 7px
+}
+@media(max-width:900px){
+ html,body{height:auto;overflow:auto}
+ header{height:60px}
+ .workspace{height:auto;grid-template-columns:1fr}
+ .map-panel{height:65vh;min-height:430px;grid-row:1}
+ .panel{max-height:520px}
+ .header-right .flag{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">
+  SILKYSINGZ | MAP SHOWING THE LOCAL GOVERNMENT AREAS (LGAs) OF THE GAMBIA
+  <small>THE GAMBIA • EA-BASED ADMINISTRATIVE MAPPING & SPATIAL ANALYTICS</small>
+ </div>
+ <div class="header-right">
+  <div class="status" id="status">CONNECTING TO GEOJSON</div>
+  <div class="flag"><span></span><span></span><span></span><span></span><span></span></div>
+ </div>
+</header>
+
+<div class="workspace">
+
+<!-- LEFT PANEL -->
+<aside class="panel">
+
+ <div class="panel-heading">
+  <h2>01 / REGIONAL CONTROLS</h2>
+  <p>Search, select and display administrative areas</p>
+ </div>
+
+ <div class="section">
+  <h3>Search and select</h3>
+  <input id="search" placeholder="Search area or local government area...">
+
+  <label>Administrative area</label>
+  <select id="regionSelect">
+   <option value="">All regions and municipalities</option>
+  </select>
+
+  <div class="btnrow">
+   <button class="primary" id="zoom">Zoom to selection</button>
+   <button class="secondary" id="reset">Full extent</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Eight administrative areas</h3>
+  <div class="region-list" id="regionList"></div>
+ </div>
+
+ <div class="section">
+  <h3>Basemap selection</h3>
+  <select id="basemap">
+   <option value="osm">OpenStreetMap</option>
+   <option value="satellite">Esri Satellite</option>
+   <option value="hybrid">Satellite Hybrid</option>
+   <option value="terrain">Terrain / Topographic</option>
+   <option value="light">Carto Light</option>
+   <option value="dark">Carto Dark</option>
+  </select>
+ </div>
+
+ <div class="section">
+  <h3>Map visibility</h3>
+  <div class="check"><input type="checkbox" id="boundaries" checked>Show EA boundaries</div>
+  <div class="check"><input type="checkbox" id="labels" checked>Show area labels</div>
+  <div class="check"><input type="checkbox" id="borders" checked>Show internal EA borders</div>
+  <div class="check"><input type="checkbox" id="highlight" checked>Highlight selected area</div>
+ </div>
+
+ <div class="section">
+  <h3>Boundary data</h3>
+  <div class="info">
+   Live source: <b>Census_EAs_Geo.json</b> in the Jobe_Map2 GitHub repository.
+   EA polygons are grouped using their LGA attribute.
+   EPSG:3857 coordinates are converted to WGS84 when detected.
+  </div>
+
+  <label>Alternative GeoJSON URL</label>
+  <input id="geoURL" placeholder="Paste a raw GeoJSON URL">
+
+  <div class="btnrow">
+   <button class="primary" id="loadURL">Load URL</button>
+  </div>
+
+  <label>Or upload GeoJSON</label>
+  <input type="file" id="file" accept=".json,.geojson">
+
+  <p id="message" style="font-size:10px;line-height:1.6;color:#65756e;margin-top:10px">
+   Connecting to the Jobe_Map2 repository GeoJSON…
+  </p>
+ </div>
+
+ <div class="section">
+  <h3>Administrative note</h3>
+  <div class="warning">
+   Banjul and Kanifing are municipalities. WCR, NBR, LRR and URR are regions.
+   Central River is represented as CRR-North and CRR-South.
+   LGA-to-region grouping follows the LGA values in the EA dataset.
+  </div>
+ </div>
+
+ <footer>SILKYSINGZ GEOAI • Regional Intelligence Platform</footer>
+
+</aside>
+
+<!-- CENTRAL MAP -->
+<section class="map-panel">
+ <div id="map"></div>
+
+ <div class="map-title">
+  <strong>THE GAMBIA | REGIONAL / LGA MAP</strong>
+  <small>EA polygons grouped into eight administrative areas</small>
+ </div>
+
+ <div class="map-tools">
+  <button id="fit">Fit all areas</button>
+  <button id="clear">Clear selection</button>
+ </div>
+
+ <div class="legend">
+  <b>MAP LEGEND</b><br>
+  <span style="background:#69a985;border:1px solid #286b4c"></span>EA / administrative area<br>
+  <span style="background:#f0a23c;border:1px solid #9c611b"></span>Selected area<br>
+  <span style="background:white;border:1px solid #555"></span>EA boundary
+ </div>
+</section>
+
+<!-- RIGHT PANEL -->
+<aside class="panel">
+
+ <div class="panel-heading">
+  <h2>02 / REGIONAL ANALYTICS</h2>
+  <p>EA counts, mapped area and available census attributes</p>
+ </div>
+
+ <div class="section">
+  <h3>National overview</h3>
+  <div class="kpis">
+   <div class="kpi">
+    <small>Administrative areas</small>
+    <strong id="nRegions">8</strong>
+    <em>Administrative areas</em>
+   </div>
+   <div class="kpi">
+    <small>Loaded EA features</small>
+    <strong id="nFeatures">—</strong>
+    <em>Polygon records</em>
+   </div>
+   <div class="kpi">
+    <small>Total mapped area</small>
+    <strong id="totalArea">—</strong>
+    <em>km²</em>
+   </div>
+   <div class="kpi">
+    <small>Selected area</small>
+    <strong id="selArea">—</strong>
+    <em>km²</em>
+   </div>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Selected administrative area</h3>
+  <div class="selected-name" id="selectedName">The Gambia</div>
+
+  <div class="stat"><span>Administrative name</span><strong id="nameValue">All areas</strong></div>
+  <div class="stat"><span>EA polygon features</span><strong id="featureValue">—</strong></div>
+  <div class="stat"><span>Mapped area</span><strong id="areaValue">—</strong></div>
+  <div class="stat"><span>Population total*</span><strong id="popValue">—</strong></div>
+  <div class="stat"><span>Households total*</span><strong id="hhValue">—</strong></div>
+  <div class="stat"><span>Centroid latitude</span><strong id="latValue">—</strong></div>
+  <div class="stat"><span>Centroid longitude</span><strong id="lonValue">—</strong></div>
+ </div>
+
+ <div class="section">
+  <h3>Area comparison</h3>
+  <div id="comparison" style="font-size:10px;line-height:1.8;color:#53645c">
+   Regional comparisons will appear after data loads.
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Boundary quality</h3>
+  <div class="stat"><span>Data status</span><strong id="dataStatus">Loading</strong></div>
+  <div class="stat"><span>Matched areas</span><strong id="matched">0 / 8</strong></div>
+  <div class="stat"><span>Unmatched areas</span><strong id="unmatched">8</strong></div>
+  <div class="stat"><span>LGA attribute</span><strong id="lgaField">Searching…</strong></div>
+
+  <div class="warning" id="quality">
+   Statistics are calculated from the loaded EA geometry and available attributes.
+   Check the source fields before official reporting.
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Data source</h3>
+  <div style="font-size:10px;line-height:1.8;color:#718079">
+   GitHub repository: silkysingz94-oss / Jobe_Map2<br>
+   File: Census_EAs_Geo.json<br>
+   Geometry: GeoJSON polygons<br>
+   Display CRS: WGS84 / EPSG:4326<br>
+   *Population and household totals are shown only when recognized numeric attributes are present.
+  </div>
+ </div>
+
+ <footer>
+  Produced by Ansu Singhateh<br>
+  GIS Analyst | GIS / Cartography Unit<br>
+  Gambia Bureau of Statistics<br>
+  SILKYSINGZ GEOAI • Research and educational use
+ </footer>
+
+</aside>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+"use strict";
+
+/* =========================================
+   1. DIRECT GITHUB JSON SOURCE
+========================================= */
+
+const DATA_URL =
+"https://raw.githubusercontent.com/silkysingz94-oss/Jobe_Map2/main/Census_EAs_Geo.json";
+
+const regions = [
+ {
+  id:"BANJUL",name:"Banjul",full:"Banjul",
+  aliases:["Banjul","Banjul City Council"],
+  lga:["banjul"],color:"#d87888"
+ },
+ {
+  id:"KMC",name:"KMC",full:"Kanifing Municipal Council",
+  aliases:["Kanifing","KMC","Kanifing Municipality","Kanifing Municipal Council"],
+  lga:["kanifing","kanifingmunicipality","kmc"],color:"#e3a05b"
+ },
+ {
+  id:"WCR",name:"WCR",full:"West Coast Region",
+  aliases:["West Coast","Western Region","Brikama"],
+  lga:["brikama","westcoast","westcoastregion"],color:"#62a77b"
+ },
+ {
+  id:"NBR",name:"NBR",full:"North Bank Region",
+  aliases:["North Bank","North Bank Region","Kerewan"],
+  lga:["kerewan","northbank","northbankregion"],color:"#d5bb65"
+ },
+ {
+  id:"LRR",name:"LRR",full:"Lower River Region",
+  aliases:["Lower River","Lower River Region","Mansakonko","Mansa Konko"],
+  lga:["mansakonko","loweriver","lowerriver","lowerriverregion"],
+  color:"#a18bc7"
+ },
+ {
+  id:"CRRN",name:"CRR-North",full:"Central River Region North",
+  aliases:["Central River North","Central River Region North","Kuntaur"],
+  lga:["kuntaur","centralrivernorth","centralriverregionnorth","crrn"],
+  color:"#64a9bd"
+ },
+ {
+  id:"CRRS",name:"CRR-South",full:"Central River Region South",
+  aliases:["Central River South","Central River Region South","Janjanbureh","Janjangbureh"],
+  lga:["janjanbureh","janjangbureh","centralriversouth","centralriverregionsouth","crrs"],
+  color:"#e0a66e"
+ },
+ {
+  id:"URR",name:"URR",full:"Upper River Region",
+  aliases:["Upper River","Upper River Region","Basse"],
+  lga:["basse","upperriver","upperriverregion"],
+  color:"#8eaf75"
+ }
+];
+
+let features=[];
+let selected=null;
+let geoLayer=null;
+let labelGroup=null;
+let lgaField=null;
+let popField=null;
+let hhField=null;
+let currentBase=null;
+
+const $=id=>document.getElementById(id);
+
+const norm=value=>
+ String(value??"")
+ .toLowerCase()
+ .normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"")
+ .replace(/[^a-z0-9]/g,"");
+
+/* =========================================
+   2. ADMINISTRATIVE ATTRIBUTE DETECTION
+========================================= */
+
+function findLgaField(fs){
+ const preferred=[
+  "lganame","lga_name","lga",
+  "local_government_area","localgovernmentarea",
+  "admin2name","admin2_name"
+ ];
+
+ const keys=new Set();
+
+ fs.slice(0,200).forEach(f=>
+  Object.keys(f.properties||{}).forEach(k=>keys.add(k))
+ );
+
+ for(const p of preferred){
+  const hit=[...keys].find(k=>norm(k)===norm(p));
+  if(hit)return hit;
+ }
+
+ return [...keys].find(k=>
+  norm(k).includes("lga")||
+  norm(k).includes("localgovernment")
+ )||null;
+}
+
+function regionForFeature(f){
+ const p=f.properties||{};
+ let raw=lgaField?p[lgaField]:"";
+
+ if(raw==null||raw===""){
+  const k=Object.keys(p).find(x=>
+   ["lganame","lga","lganame","localgovernmentarea"]
+   .includes(norm(x))
+  );
+  if(k)raw=p[k];
+ }
+
+ const value=norm(raw);
+ if(!value)return null;
+
+ return regions.find(r=>
+  r.lga.some(x=>norm(x)===value)||
+  r.aliases.some(x=>norm(x)===value)||
+  norm(r.name)===value||
+  norm(r.id)===value
+ )||null;
+}
+
+/* =========================================
+   3. CRS DETECTION AND TRANSFORMATION
+========================================= */
+
+function firstPair(coords){
+ if(!Array.isArray(coords))return null;
+
+ if(
+  typeof coords[0]==="number"&&
+  typeof coords[1]==="number"
+ )return coords;
+
+ for(const v of coords){
+  const found=firstPair(v);
+  if(found)return found;
+ }
+
+ return null;
+}
+
+function detect3857(data,fs){
+ const crsName=
+  data.crs?.properties?.name||
+  data.crs?.name||"";
+
+ if(/3857|900913/i.test(crsName))return true;
+
+ for(const f of fs){
+  const pair=firstPair(f.geometry?.coordinates);
+  if(pair){
+   return Math.abs(pair[0])>180||Math.abs(pair[1])>90;
+  }
+ }
+
+ return false;
+}
+
+function mercatorToWgs84(pair){
+ const x=pair[0];
+ const y=pair[1];
+
+ const lon=x/20037508.34*180;
+
+ let lat=y/20037508.34*180;
+
+ lat=
+  180/Math.PI*
+  (2*Math.atan(Math.exp(lat*Math.PI/180))-Math.PI/2);
+
+ return [lon,lat,...pair.slice(2)];
+}
+
+function transformCoords(coords){
+ if(!Array.isArray(coords))return coords;
+
+ if(
+  typeof coords[0]==="number"&&
+  typeof coords[1]==="number"
+ ){
+  return mercatorToWgs84(coords);
+ }
+
+ return coords.map(transformCoords);
+}
+
+function prepareGeoJSON(data){
+ let fs=
+  data.type==="FeatureCollection"
+  ?data.features
+  :data.type==="Feature"
+  ?[data]
+  :null;
+
+ if(!Array.isArray(fs)){
+  throw new Error("Invalid GeoJSON FeatureCollection.");
+ }
+
+ fs=fs.filter(f=>
+  f&&f.geometry&&
+  ["Polygon","MultiPolygon"].includes(f.geometry.type)
+ );
+
+ if(!fs.length){
+  throw new Error("No polygon geometries were found.");
+ }
+
+ if(detect3857(data,fs)){
+  fs=fs.map(f=>({
+   ...f,
+   geometry:{
+    ...f.geometry,
+    coordinates:transformCoords(f.geometry.coordinates)
+   }
+  }));
+ }
+
+ return fs;
+}
+
+/* =========================================
+   4. INITIALIZE MAP
+========================================= */
+
+const map=L.map("map",{
+ zoomControl:false,
+ preferCanvas:true,
+ attributionControl:true,
+ worldCopyJump:false
+}).setView([13.45,-15.45],8);
+
+L.control.zoom({position:"bottomright"}).addTo(map);
+L.control.scale({metric:true,imperial:false}).addTo(map);
+
+labelGroup=L.layerGroup().addTo(map);
+
+const baseMaps={
+ osm:L.tileLayer(
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {maxZoom:19,attribution:"© OpenStreetMap contributors"}
+ ),
+
+ satellite:L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {maxZoom:19,attribution:"© Esri"}
+ ),
+
+ terrain:L.tileLayer(
+  "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  {maxZoom:17,attribution:"© OpenTopoMap"}
+ ),
+
+ light:L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+  {maxZoom:19,attribution:"© CARTO"}
+ ),
+
+ dark:L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+  {maxZoom:19,attribution:"© CARTO"}
+ )
+};
+
+const hybridLabels=L.tileLayer(
+ "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Reference_Overlay/MapServer/tile/{z}/{y}/{x}",
+ {maxZoom:19,attribution:"© Esri"}
+);
+
+function setBasemap(name){
+ Object.values(baseMaps).forEach(layer=>{
+  if(map.hasLayer(layer))map.removeLayer(layer);
+ });
+
+ if(map.hasLayer(hybridLabels)){
+  map.removeLayer(hybridLabels);
+ }
+
+ currentBase=baseMaps[name]||baseMaps.osm;
+ currentBase.addTo(map);
+
+ if(name==="hybrid"){
+  baseMaps.satellite.addTo(map);
+  hybridLabels.addTo(map);
+ }
+}
+
+setBasemap("osm");
+
+$("basemap").addEventListener("change",e=>
+ setBasemap(e.target.value)
+);
+
+map.whenReady(()=>{
+ setTimeout(()=>map.invalidateSize(),200);
+});
+
+window.addEventListener("resize",()=>{
+ setTimeout(()=>map.invalidateSize(),150);
+});
+
+/* =========================================
+   5. BUILD REGIONAL SELECTORS
+========================================= */
+
+regions.forEach(r=>{
+ const option=document.createElement("option");
+ option.value=r.id;
+ option.textContent=r.name+" — "+r.full;
+ $("regionSelect").appendChild(option);
+
+ const item=document.createElement("div");
+ item.className="region-item";
+ item.dataset.id=r.id;
+
+ const name=document.createElement("span");
+ name.className="region-name";
+
+ const color=document.createElement("span");
+ color.className="region-color";
+ color.style.background=r.color;
+
+ const text=document.createElement("span");
+ text.textContent=r.name+" — "+r.full;
+
+ name.append(color,text);
+
+ const view=document.createElement("small");
+ view.textContent="View";
+
+ item.append(name,view);
+ item.addEventListener("click",()=>choose(r.id));
+
+ $("regionList").appendChild(item);
+});
+
+/* =========================================
+   6. SELECTION LOGIC
+========================================= */
+
+function featuresForSelection(){
+ return selected
+  ?features.filter(f=>{
+    const r=regionForFeature(f);
+    return r&&r.id===selected.id;
+   })
+  :features;
+}
+
+function choose(id){
+ selected=regions.find(r=>r.id===id)||null;
+
+ $("regionSelect").value=id||"";
+
+ document.querySelectorAll(".region-item").forEach(el=>{
+  el.classList.toggle("active",el.dataset.id===id);
+ });
+
+ render();
+ updateAnalytics();
+
+ const fs=featuresForSelection();
+
+ if(fs.length){
+  const layer=L.geoJSON({
+   type:"FeatureCollection",
+   features:fs
+  });
+
+  const bounds=layer.getBounds();
+
+  if(bounds.isValid()){
+   map.fitBounds(bounds.pad(.12));
+  }
+ }
+}
+
+$("regionSelect").addEventListener("change",e=>
+ choose(e.target.value)
+);
+
+$("search").addEventListener("input",e=>{
+ const q=norm(e.target.value);
+
+ document.querySelectorAll(".region-item").forEach(el=>{
+  el.style.display=
+   norm(el.textContent).includes(q)?"flex":"none";
+ });
+});
+
+/* =========================================
+   7. MAP RENDERING
+========================================= */
+
+function styleFeature(f){
+ const r=regionForFeature(f);
+
+ const isSelected=
+  selected&&r&&r.id===selected.id;
+
+ const drawBorders=$("borders").checked;
+
+ return {
+  color:isSelected?"#8b4b12":(r?r.color:"#5d7669"),
+  weight:isSelected?2.1:(drawBorders?.55:0),
+  opacity:drawBorders||isSelected?.9:0,
+  fillColor:r?r.color:"#8da99a",
+  fillOpacity:isSelected?.72:(r?.48:.22)
+ };
+}
+
+function render(){
+ if(geoLayer){
+  map.removeLayer(geoLayer);
+  geoLayer=null;
+ }
+
+ labelGroup.clearLayers();
+
+ if(!$("boundaries").checked||!features.length)return;
+
+ let visible=features;
+
+ if(selected&&$("highlight").checked){
+  visible=features.filter(f=>{
+   const r=regionForFeature(f);
+   return r&&r.id===selected.id;
+  });
+ }
+
+ geoLayer=L.geoJSON({
+  type:"FeatureCollection",
+  features:visible
+ },{
+  style:styleFeature,
+
+  onEachFeature:(f,layer)=>{
+   const r=regionForFeature(f);
+   const p=f.properties||{};
+
+   const ea=
+    p.EA||p.ea||p.ea_code||
+    p.EA_code||p.eaname||p.EA_NAME||"";
+
+   layer.bindPopup(
+    `<b>${r?r.name:"Unmatched LGA"}</b><br>`+
+    `${r?r.full:"Check LGA attribute"}`+
+    `${ea?`<br>EA: ${String(ea)}`:""}`
+   );
+  }
+ }).addTo(map);
+
+ if($("labels").checked){
+  const labelRegions=selected?[selected]:regions;
+
+  labelRegions.forEach(r=>{
+   const fs=features.filter(f=>{
+    const found=regionForFeature(f);
+    return found&&found.id===r.id;
+   });
+
+   if(!fs.length)return;
+
+   try{
+    const collection=turf.featureCollection(fs);
+    const centre=turf.centroid(collection).geometry.coordinates;
+
+    L.marker([centre[1],centre[0]],{
+     interactive:false,
+     keyboard:false,
+     icon:L.divIcon({
+      className:"",
+      html:
+       `<div style="
+        font-weight:800;
+        color:#173c2d;
+        background:#ffffffdf;
+        padding:4px 6px;
+        border:1px solid #9aada3;
+        border-radius:4px;
+        white-space:nowrap;
+        font-size:10px
+       ">${r.name}</div>`,
+      iconSize:null
+     })
+    }).addTo(labelGroup);
+
+   }catch(e){
+    console.warn("Label skipped:",r.name,e);
+   }
+  });
+ }
+}
+
+/* =========================================
+   8. SPATIAL ANALYTICS
+========================================= */
+
+function numericFieldCandidates(kind){
+ return kind==="pop"
+ ?[
+  "Census_pop_23","enum_pop","map_pop_23",
+  "ls_pop_23","Total_Population",
+  "total_population","population","pop"
+ ]
+ :[
+  "Census_hhs_23","enum_hhs","map_hhs_23",
+  "ls_hhs_23","No_Of_Househlods",
+  "No_Of_Households","households","hhs"
+ ];
+}
+
+function detectNumericField(fs,kind){
+ const keys=new Set();
+
+ fs.slice(0,200).forEach(f=>
+  Object.keys(f.properties||{}).forEach(k=>keys.add(k))
+ );
+
+ for(const c of numericFieldCandidates(kind)){
+  const found=[...keys].find(k=>norm(k)===norm(c));
+  if(found)return found;
+ }
+
+ return null;
+}
+
+function sumField(fs,key){
+ if(!key)return null;
+
+ let total=0;
+ let found=false;
+
+ fs.forEach(f=>{
+  const v=f.properties?.[key];
+
+  if(
+   v!==null&&v!==undefined&&v!==""&&
+   Number.isFinite(Number(v))
+  ){
+   total+=Number(v);
+   found=true;
+  }
+ });
+
+ return found?total:null;
+}
+
+function measure(fs){
+ let area=0;
+
+ fs.forEach(f=>{
+  try{
+   area+=turf.area(f);
+  }catch(e){}
+ });
+
+ let centre=null;
+
+ if(fs.length){
+  try{
+   centre=turf.centroid(
+    turf.featureCollection(fs)
+   );
+  }catch(e){}
+ }
+
+ return {
+  area:area/1e6,
+  centre
+ };
+}
+
+function fmt(v,d=2){
+ return Number(v).toLocaleString("en-US",{
+  minimumFractionDigits:d,
+  maximumFractionDigits:d
+ });
+}
+
+function fmtCount(v){
+ return v==null
+  ?"—"
+  :Math.round(v).toLocaleString("en-US");
+}
+
+function updateAnalytics(){
+ const all=measure(features);
+ const target=featuresForSelection();
+ const m=measure(target);
+
+ const pop=sumField(target,popField);
+ const hh=sumField(target,hhField);
+
+ $("nFeatures").textContent=
+  features.length.toLocaleString("en-US");
+
+ $("totalArea").textContent=
+  features.length?fmt(all.area):"—";
+
+ $("selArea").textContent=
+  target.length?fmt(m.area):"—";
+
+ $("selectedName").textContent=
+  selected?selected.name:"The Gambia";
+
+ $("nameValue").textContent=
+  selected?selected.full:"All areas";
+
+ $("featureValue").textContent=
+  target.length.toLocaleString("en-US");
+
+ $("areaValue").textContent=
+  target.length?fmt(m.area,3)+" km²":"—";
+
+ $("popValue").textContent=fmtCount(pop);
+ $("hhValue").textContent=fmtCount(hh);
+
+ if(m.centre){
+  const c=m.centre.geometry.coordinates;
+  $("latValue").textContent=fmt(c[1],5);
+  $("lonValue").textContent=fmt(c[0],5);
+ }else{
+  $("latValue").textContent="—";
+  $("lonValue").textContent="—";
+ }
+
+ const stats=regions.map(r=>{
+  const fs=features.filter(f=>{
+   const found=regionForFeature(f);
+   return found&&found.id===r.id;
+  });
+
+  return {
+   r,
+   fs,
+   area:measure(fs).area
+  };
+ });
+
+ const matched=stats.filter(x=>x.fs.length).length;
+
+ $("matched").textContent=matched+" / 8";
+ $("unmatched").textContent=8-matched;
+
+ $("dataStatus").textContent=
+  features.length?"Loaded":"No data";
+
+ $("comparison").innerHTML=stats.map(x=>`
+  <div style="margin-bottom:9px">
+   <div style="display:flex;justify-content:space-between;gap:8px">
+    <b>${x.r.name}</b>
+    <span>
+     ${x.fs.length
+      ?fmt(x.area,2)+" km² · "+
+       x.fs.length.toLocaleString()+" EAs"
+      :"No match"}
+    </span>
+   </div>
+   <div style="
+    height:7px;background:#edf1ee;
+    border-radius:5px;margin-top:4px;overflow:hidden
+   ">
+    <div style="
+     width:${all.area?Math.min(100,x.area/all.area*100):0}%;
+     height:100%;background:${x.r.color}
+    "></div>
+   </div>
+  </div>
+ `).join("");
+
+ $("quality").textContent=
+  `${matched} of 8 areas matched from the EA LGA attribute. `+
+  `${8-matched} unmatched. Area is summed from EA polygon geometry; `+
+  `population/household totals are summed only where recognized numeric fields exist.`;
+}
+
+/* =========================================
+   9. LOAD GEOJSON DIRECTLY FROM GITHUB
+========================================= */
+
+async function loadData(url){
+ $("status").textContent="LOADING GEOJSON";
+ $("message").textContent="Downloading and preparing EA polygons…";
+
+ try{
+  const response=await fetch(url,{
+   cache:"no-store",
+   mode:"cors"
+  });
+
+  if(!response.ok){
+   throw new Error(
+    "HTTP "+response.status+" while downloading GeoJSON"
+   );
+  }
+
+  const data=await response.json();
+
+  const prepared=prepareGeoJSON(data);
+
+  features=prepared;
+
+  lgaField=findLgaField(features);
+
+  popField=detectNumericField(features,"pop");
+  hhField=detectNumericField(features,"hh");
+
+  $("lgaField").textContent=lgaField||"Not detected";
+
+  if(!lgaField){
+   throw new Error(
+    "Polygon data loaded, but an LGA name field could not be detected. Check feature properties."
+   );
+  }
+
+  render();
+  updateAnalytics();
+
+  $("status").textContent="EA DATA LOADED";
+
+  $("message").textContent=
+   `Loaded ${features.length.toLocaleString()} EA polygons. `+
+   `LGA field: ${lgaField}.`;
+
+  const bounds=geoLayer?.getBounds();
+
+  if(bounds&&bounds.isValid()){
+   map.fitBounds(bounds.pad(.04));
+  }else{
+   map.setView([13.45,-15.45],8);
+  }
+
+  setTimeout(()=>map.invalidateSize(),150);
+
+ }catch(err){
+  console.error(err);
+
+  $("status").textContent="DATA LOAD ERROR";
+
+  $("message").textContent=
+   "Could not load repository GeoJSON: "+err.message;
+
+  $("dataStatus").textContent="Error";
+
+  $("quality").textContent=
+   "Check that the GitHub repository is public, the JSON file is accessible, and the GeoJSON contains polygon features with an LGA attribute.";
+ }
+}
+
+/* =========================================
+   10. ALTERNATIVE URL AND LOCAL UPLOAD
+========================================= */
+
+$("loadURL").addEventListener("click",()=>{
+ const url=$("geoURL").value.trim();
+
+ if(url){
+  loadData(url);
+ }else{
+  $("message").textContent="Enter a raw GeoJSON URL.";
+ }
+});
+
+$("file").addEventListener("change",e=>{
+ const file=e.target.files?.[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   const prepared=prepareGeoJSON(data);
+
+   features=prepared;
+   lgaField=findLgaField(features);
+
+   popField=detectNumericField(features,"pop");
+   hhField=detectNumericField(features,"hh");
+
+   $("lgaField").textContent=lgaField||"Not detected";
+
+   if(!lgaField){
+    throw new Error("LGA field not found in feature properties.");
+   }
+
+   render();
+   updateAnalytics();
+
+   $("status").textContent="LOCAL GEOJSON LOADED";
+
+   $("message").textContent=
+    `Loaded ${features.length.toLocaleString()} features from ${file.name}.`;
+
+   const bounds=geoLayer?.getBounds();
+
+   if(bounds&&bounds.isValid()){
+    map.fitBounds(bounds.pad(.04));
+   }
+
+  }catch(err){
+   $("status").textContent="FILE ERROR";
+   $("message").textContent="Invalid GeoJSON: "+err.message;
+   console.error(err);
+  }
+ };
+
+ reader.readAsText(file);
+});
+
+/* =========================================
+   11. MAP CONTROLS
+========================================= */
+
+["boundaries","labels","borders","highlight"].forEach(id=>{
+ $(id).addEventListener("change",render);
+});
+
+function clearSelection(){
+ selected=null;
+
+ $("regionSelect").value="";
+
+ document.querySelectorAll(".region-item").forEach(e=>{
+  e.classList.remove("active");
+ });
+
+ render();
+ updateAnalytics();
+}
+
+$("zoom").addEventListener("click",()=>{
+ if(!selected){
+  alert("Select an administrative area first.");
+  return;
+ }
+
+ const fs=featuresForSelection();
+
+ if(fs.length){
+  const bounds=L.geoJSON({
+   type:"FeatureCollection",
+   features:fs
+  }).getBounds();
+
+  if(bounds.isValid()){
+   map.fitBounds(bounds.pad(.12));
+  }
+ }
+});
+
+$("reset").addEventListener("click",()=>{
+ clearSelection();
+
+ if(geoLayer&&geoLayer.getBounds().isValid()){
+  map.fitBounds(geoLayer.getBounds().pad(.04));
+ }else{
+  map.setView([13.45,-15.45],8);
+ }
+});
+
+$("fit").addEventListener("click",()=>{
+ if(geoLayer&&geoLayer.getBounds().isValid()){
+  map.fitBounds(geoLayer.getBounds().pad(.04));
+ }else{
+  map.setView([13.45,-15.45],8);
+ }
+});
+
+$("clear").addEventListener("click",clearSelection);
+
+/* =========================================
+   12. AUTOMATIC INITIALIZATION
+========================================= */
+
+updateAnalytics();
+
+// Directly fetch the JSON from Jobe_Map2
+loadData(DATA_URL);
+
+</script>
+</body>
+</html>
